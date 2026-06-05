@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wheels & Breath — Daily Exercise Log</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #2d3748; }
+
+  header {
+    background: linear-gradient(135deg, #2b6cb0, #4299e1);
+    color: white;
+    padding: 20px;
+    text-align: center;
+  }
+  header h1 { font-size: 1.8em; }
+  header p { font-size: 0.95em; opacity: 0.85; margin-top: 4px; }
+
+  nav {
+    display: flex;
+    background: #2b6cb0;
+    overflow-x: auto;
+  }
+  nav button {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 8px;
+    border: none;
+    background: transparent;
+    color: rgba(255,255,255,0.75);
+    font-size: 0.85em;
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all 0.2s;
+  }
+  nav button.active, nav button:hover {
+    color: white;
+    border-bottom: 3px solid #90cdf4;
+    background: rgba(255,255,255,0.1);
+  }
+
+  .tab { display: none; padding: 16px; max-width: 700px; margin: 0 auto; }
+  .tab.active { display: block; }
+
+  .card {
+    background: white;
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  }
+  .card h2 { font-size: 1.1em; color: #2b6cb0; margin-bottom: 8px; }
+
+  .exercise-item {
+    background: #ebf8ff;
+    border-left: 4px solid #4299e1;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .exercise-item h3 { color: #2b6cb0; font-size: 1em; }
+  .exercise-item p { font-size: 0.88em; color: #4a5568; margin-top: 4px; line-height: 1.5; }
+  .exercise-item .sets { font-size: 0.82em; color: #718096; margin-top: 6px; font-style: italic; }
+
+  .breathing-item {
+    background: #f0fff4;
+    border-left: 4px solid #48bb78;
+    border-radius: 8px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .breathing-item h3 { color: #276749; font-size: 1em; }
+  .breathing-item p { font-size: 0.88em; color: #4a5568; margin-top: 4px; line-height: 1.5; }
+
+  .breath-timer { text-align: center; padding: 20px 10px; }
+  .breath-circle {
+    width: 140px; height: 140px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #90cdf4, #2b6cb0);
+    margin: 0 auto 16px;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 1.4em; font-weight: bold;
+    transition: transform 1s ease;
+    box-shadow: 0 4px 20px rgba(66,153,225,0.4);
+  }
+  .breath-circle.expand { transform: scale(1.3); }
+  .breath-circle.hold { transform: scale(1.3); background: radial-gradient(circle, #fbd38d, #dd6b20); }
+  .breath-circle.shrink { transform: scale(1.0); }
+
+  .breath-controls { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
+  .btn { padding: 10px 20px; border: none; border-radius: 8px; font-size: 0.95em; cursor: pointer; font-weight: 600; transition: all 0.2s; }
+  .btn-blue { background: #4299e1; color: white; }
+  .btn-blue:hover { background: #2b6cb0; }
+  .btn-green { background: #48bb78; color: white; }
+  .btn-green:hover { background: #276749; }
+  .btn-red { background: #fc8181; color: white; }
+  .btn-red:hover { background: #e53e3e; }
+  .btn-gray { background: #e2e8f0; color: #4a5568; }
+  .btn-gray:hover { background: #cbd5e0; }
+
+  .log-date { font-size: 1em; font-weight: bold; color: #2b6cb0; margin-bottom: 10px; }
+  .log-form { display: flex; flex-direction: column; gap: 10px; }
+  .log-form label { font-size: 0.88em; color: #4a5568; font-weight: 600; }
+  .log-form input, .log-form textarea, .log-form select {
+    padding: 10px; border: 1px solid #cbd5e0; border-radius: 8px; font-size: 0.95em; width: 100%;
+  }
+  .log-form textarea { height: 80px; resize: vertical; }
+
+  .log-entry {
+    background: #f7fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; margin-bottom: 10px;
+  }
+  .log-entry .log-entry-date { font-weight: bold; color: #2b6cb0; font-size: 0.9em; }
+  .log-entry .log-entry-detail { font-size: 0.85em; color: #4a5568; margin-top: 4px; line-height: 1.6; }
+  .log-entry-delete { float: right; background: none; border: none; color: #fc8181; cursor: pointer; font-size: 1em; }
+
+  .mood-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .mood-btn {
+    padding: 8px 14px; border-radius: 20px; border: 2px solid #e2e8f0;
+    background: white; cursor: pointer; font-size: 1.1em; transition: all 0.2s;
+  }
+  .mood-btn.selected { border-color: #4299e1; background: #ebf8ff; }
+
+  .streak-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #f6ad55, #dd6b20);
+    color: white; padding: 6px 16px; border-radius: 20px;
+    font-size: 0.9em; font-weight: bold; margin-bottom: 12px;
+  }
+  .empty-log { text-align: center; color: #a0aec0; padding: 30px 0; font-size: 0.95em; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧘 Wheels & Breath</h1>
+  <p>Daily Exercise &amp; Breathing for Wheelchair Users</p>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('exercises',this)">💪 Exercises</button>
+  <button onclick="showTab('breathing',this)">🌬️ Breathing</button>
+  <button onclick="showTab('log',this)">📓 Daily Log</button>
+  <button onclick="showTab('history',this)">📅 History</button>
+</nav>
+
+<!-- EXERCISES TAB -->
+<div id="tab-exercises" class="tab active">
+  <div class="card">
+    <h2>Upper Body Strength</h2>
+    <div class="exercise-item">
+      <h3>💪 Arm Circles</h3>
+      <p>Extend both arms to the sides. Make small circles forward for 10 reps, then backward for 10. Gradually increase circle size.</p>
+      <div class="sets">3 sets · Rest 30 sec between sets</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🏋️ Overhead Press</h3>
+      <p>Hold light weights or water bottles at shoulder height. Press upward until arms are extended, then lower slowly.</p>
+      <div class="sets">3 sets of 10 reps · Use 1–5 lb weights or no weight</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🤸 Shoulder Shrugs</h3>
+      <p>Raise both shoulders up toward your ears, hold 2 seconds, then release slowly. Relieves tension and builds shoulder strength.</p>
+      <div class="sets">2 sets of 15 reps</div>
+    </div>
+    <div class="exercise-item">
+      <h3>👐 Chest Opener Stretch</h3>
+      <p>Clasp hands behind your back (or hold a towel between hands). Gently pull back and open your chest. Hold 15–20 seconds.</p>
+      <div class="sets">3 holds · Great for posture</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🔄 Seated Rows (resistance band)</h3>
+      <p>Loop a resistance band around a stable object. Pull handles toward your torso, squeezing shoulder blades. Slowly release.</p>
+      <div class="sets">3 sets of 12 reps</div>
+    </div>
+    <div class="exercise-item">
+      <h3>✊ Bicep Curls</h3>
+      <p>Hold weights at your sides, palms forward. Curl up to shoulder height, squeeze, then lower slowly.</p>
+      <div class="sets">3 sets of 12 reps</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🙌 Lateral Raises</h3>
+      <p>Hold light weights at your sides. Raise arms out to shoulder height, pause, then lower slowly. Keep a slight bend in the elbows.</p>
+      <div class="sets">3 sets of 10 reps</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Core &amp; Flexibility</h2>
+    <div class="exercise-item">
+      <h3>🌀 Seated Torso Twists</h3>
+      <p>Place hands on knees or cross arms over chest. Slowly rotate upper body right, hold 2 sec, then left. Keep hips stable.</p>
+      <div class="sets">2 sets of 10 twists each side</div>
+    </div>
+    <div class="exercise-item">
+      <h3>⬆️ Seated Forward Bend</h3>
+      <p>Sit tall, then lean forward from the hips reaching toward your feet. Hold 15 seconds, breathe deeply.</p>
+      <div class="sets">3 holds · Stretches lower back and hamstrings</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🦵 Seated Leg Lifts</h3>
+      <p>If able, straighten one leg and lift slightly off footrest, hold 3 seconds, then lower. Works hip flexors and quads.</p>
+      <div class="sets">2 sets of 8 reps each leg · Modify as needed</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🤲 Hand &amp; Wrist Exercises</h3>
+      <p>Open and close fists slowly (10 reps). Wrist circles both directions (10 each). Finish with finger stretches.</p>
+      <div class="sets">Daily · Do before other exercises as warmup</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🔥 Seated Abdominal Squeeze</h3>
+      <p>Sit tall, take a breath in. As you exhale, tighten your abdominal muscles and hold for 5 seconds. Release and repeat.</p>
+      <div class="sets">3 sets of 10 squeezes</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Cool Down &amp; Stretching</h2>
+    <div class="exercise-item">
+      <h3>🧘 Neck Rolls</h3>
+      <p>Slowly drop chin to chest, roll right ear to shoulder, back to center, left ear to shoulder. Never roll full circle backward.</p>
+      <div class="sets">5 slow rolls each direction</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🙆 Side Stretch</h3>
+      <p>Raise one arm overhead and lean gently to the opposite side. Hold 15 seconds, feeling the stretch along your side. Switch.</p>
+      <div class="sets">3 holds each side</div>
+    </div>
+    <div class="exercise-item">
+      <h3>🌙 Full Body Relaxation</h3>
+      <p>Sit comfortably, close eyes, and take 5 deep slow breaths. Mentally scan from head to toe, releasing tension in each area.</p>
+      <div class="sets">End every session with this · 2–3 minutes</div>
+    </div>
+  </div>
+</div>
+
+<!-- BREATHING TAB -->
+<div id="tab-breathing" class="tab">
+  <div class="card">
+    <h2>🌬️ Guided Breathing Timer</h2>
+    <p style="font-size:0.88em;color:#718096;margin-bottom:12px;">Choose a technique and follow the animated circle.</p>
+    <div style="margin-bottom:12px;">
+      <label style="font-size:0.88em;font-weight:600;color:#4a5568;">Choose Technique:</label>
+      <select id="breathTechnique" onchange="updateTechniqueInfo()" style="display:block;margin-top:6px;padding:8px;border-radius:8px;border:1px solid #cbd5e0;width:100%;font-size:0.95em;">
+        <option value="box">Box Breathing (4-4-4-4)</option>
+        <option value="478">4-7-8 Relaxing Breath</option>
+        <option value="diaphragm">Diaphragmatic Breathing (5-2-5)</option>
+        <option value="pursed">Pursed Lip Breathing (2-4)</option>
+        <option value="resonance">Resonance Breathing (5-5)</option>
+      </select>
+    </div>
+    <div id="techniqueInfo" style="font-size:0.85em;color:#4a5568;background:#ebf8ff;padding:10px;border-radius:8px;margin-bottom:14px;line-height:1.6;"></div>
+    <div class="breath-timer">
+      <div class="breath-circle" id="breathCircle">Start</div>
+      <div id="breathPhaseLabel" style="font-size:1.1em;color:#2b6cb0;font-weight:bold;margin-bottom:8px;">Ready</div>
+      <div id="breathCycleCount" style="font-size:0.88em;color:#718096;">Cycles: 0</div>
+    </div>
+    <div class="breath-controls">
+      <button class="btn btn-green" onclick="startBreathing()">▶ Start</button>
+      <button class="btn btn-red" onclick="stopBreathing()">⏹ Stop</button>
+      <button class="btn btn-gray" onclick="resetBreathing()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>All Breathing Techniques</h2>
+    <div class="breathing-item">
+      <h3>📦 Box Breathing (4-4-4-4)</h3>
+      <p>Inhale 4 → Hold 4 → Exhale 4 → Hold 4. Used by Navy SEALs to reduce stress and sharpen focus. Perfect before or after exercise.</p>
+    </div>
+    <div class="breathing-item">
+      <h3>🌙 4-7-8 Relaxing Breath</h3>
+      <p>Inhale 4 → Hold 7 → Exhale slowly 8. Activates the parasympathetic nervous system. Excellent before sleep or during pain flares.</p>
+    </div>
+    <div class="breathing-item">
+      <h3>🫁 Diaphragmatic Breathing (5-2-5)</h3>
+      <p>Inhale deeply through the nose for 5 counts, filling your belly — not your chest → Hold 2 → Exhale slowly 5. Strengthens the diaphragm. Essential for wheelchair users.</p>
+    </div>
+    <div class="breathing-item">
+      <h3>👄 Pursed Lip Breathing (2-4)</h3>
+      <p>Inhale through nose 2 counts → Exhale slowly through pursed lips (like blowing out a candle) for 4. Slows breathing, reduces shortness of breath.</p>
+    </div>
+    <div class="breathing-item">
+      <h3>🎵 Resonance Breathing (5-5)</h3>
+      <p>Inhale 5 → Exhale 5. Creates heart rate variability coherence — 6 breaths per minute. Reduces anxiety, improves cardiovascular health.</p>
+    </div>
+    <div class="breathing-item">
+      <h3>🌬️ Segmented Breathing</h3>
+      <p>Inhale in 4 short sniffs (filling lungs in stages) → Exhale in 4 short puffs. Increases lung awareness and capacity. Do 5–10 cycles slowly.</p>
+    </div>
+    <div class="breathing-item">
+      <h3>🔥 Breath of Fire (gentle)</h3>
+      <p>Inhale fully → exhale in short rhythmic pulses by pumping the belly. Start with 10 pulses per breath, work up to 20. Energizing — best in the morning.</p>
+    </div>
+  </div>
+</div>
+
+<!-- LOG TAB -->
+<div id="tab-log" class="tab">
+  <div class="card">
+    <div class="log-date" id="todayDateLabel"></div>
+    <div class="log-form">
+      <label>How do you feel today?</label>
+      <div class="mood-row">
+        <button class="mood-btn" onclick="selectMood(this,'😊 Great')">😊 Great</button>
+        <button class="mood-btn" onclick="selectMood(this,'🙂 Good')">🙂 Good</button>
+        <button class="mood-btn" onclick="selectMood(this,'😐 Okay')">😐 Okay</button>
+        <button class="mood-btn" onclick="selectMood(this,'😔 Tired')">😔 Tired</button>
+        <button class="mood-btn" onclick="selectMood(this,'😣 Pain')">😣 Pain</button>
+      </div>
+
+      <label>Exercises completed today:</label>
+      <div id="exerciseChecklist" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+      <label>Breathing exercises done:</label>
+      <div id="breathingChecklist" style="display:flex;flex-direction:column;gap:6px;"></div>
+
+      <label>Duration (minutes):</label>
+      <input type="number" id="logDuration" placeholder="e.g. 20" min="1" max="180">
+
+      <label>Notes (pain level, energy, achievements...):</label>
+      <textarea id="logNotes" placeholder="How did it go? Any challenges or wins today?"></textarea>
+
+      <button class="btn btn-green" onclick="saveLog()" style="width:100%;padding:14px;font-size:1em;">✅ Save Today's Log</button>
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY TAB -->
+<div id="tab-history" class="tab">
+  <div class="card">
+    <h2>📅 Your Exercise History</h2>
+    <div id="streakDisplay"></div>
+    <div id="historyList"></div>
+  </div>
+</div>
+
+<script>
+function showTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  btn.classList.add('active');
+  if (name === 'history') renderHistory();
+}
+
+const today = new Date().toLocaleDateString('en-US', {weekday:'long',year:'numeric',month:'long',day:'numeric'});
+const todayKey = new Date().toISOString().split('T')[0];
+document.getElementById('todayDateLabel').textContent = "📅 " + today;
+
+let selectedMood = '';
+function selectMood(btn, mood) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedMood = mood;
+}
+
+const exerciseNames = ['Arm Circles','Overhead Press','Shoulder Shrugs','Chest Opener','Seated Rows','Bicep Curls','Lateral Raises','Torso Twists','Forward Bend','Leg Lifts','Hand & Wrist','Abdominal Squeeze','Neck Rolls','Side Stretch','Full Body Relaxation'];
+const breathingNames = ['Box Breathing','4-7-8 Breath','Diaphragmatic','Pursed Lip','Resonance','Segmented','Breath of Fire'];
+
+function buildChecklist(names, id) {
+  const c = document.getElementById(id);
+  names.forEach(n => {
+    const lbl = document.createElement('label');
+    lbl.style.cssText = 'display:flex;align-items:center;gap:8px;font-size:0.9em;cursor:pointer;';
+    lbl.innerHTML = `<input type="checkbox" value="${n}" style="width:18px;height:18px;"> ${n}`;
+    c.appendChild(lbl);
+  });
+}
+buildChecklist(exerciseNames, 'exerciseChecklist');
+buildChecklist(breathingNames, 'breathingChecklist');
+
+function getChecked(id) {
+  return Array.from(document.querySelectorAll(`#${id} input:checked`)).map(i => i.value);
+}
+
+function saveLog() {
+  const exercises = getChecked('exerciseChecklist');
+  const breathing = getChecked('breathingChecklist');
+  const duration = document.getElementById('logDuration').value;
+  const notes = document.getElementById('logNotes').value;
+  if (!selectedMood && exercises.length === 0 && breathing.length === 0) {
+    alert('Please select your mood or at least one exercise!'); return;
+  }
+  const logs = JSON.parse(localStorage.getItem('wheelExerciseLogs') || '{}');
+  logs[todayKey] = { date: today, mood: selectedMood, exercises, breathing, duration, notes };
+  localStorage.setItem('wheelExerciseLogs', JSON.stringify(logs));
+  alert('✅ Log saved! Great work today, Bob!');
+}
+
+function renderHistory() {
+  const logs = JSON.parse(localStorage.getItem('wheelExerciseLogs') || '{}');
+  const keys = Object.keys(logs).sort().reverse();
+  const container = document.getElementById('historyList');
+  const streakDiv = document.getElementById('streakDisplay');
+  let streak = 0;
+  let check = new Date();
+  while (true) {
+    const k = check.toISOString().split('T')[0];
+    if (logs[k]) { streak++; check.setDate(check.getDate() - 1); }
+    else break;
+  }
+  streakDiv.innerHTML = streak > 0
+    ? `<div class="streak-badge">🔥 ${streak}-day streak! Keep it up!</div>`
+    : '<p style="color:#a0aec0;font-size:0.88em;margin-bottom:10px;">Start logging to build your streak!</p>';
+  if (keys.length === 0) {
+    container.innerHTML = '<div class="empty-log">No logs yet. Complete your first session and save it!</div>'; return;
+  }
+  container.innerHTML = keys.map(k => {
+    const e = logs[k];
+    return `<div class="log-entry">
+      <button class="log-entry-delete" onclick="deleteLog('${k}')">🗑</button>
+      <div class="log-entry-date">${e.date}</div>
+      <div class="log-entry-detail">
+        <b>Mood:</b> ${e.mood||'—'}<br>
+        <b>Duration:</b> ${e.duration ? e.duration+' min' : '—'}<br>
+        <b>Exercises:</b> ${e.exercises&&e.exercises.length ? e.exercises.join(', ') : 'None'}<br>
+        <b>Breathing:</b> ${e.breathing&&e.breathing.length ? e.breathing.join(', ') : 'None'}<br>
+        ${e.notes ? `<b>Notes:</b> ${e.notes}` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deleteLog(key) {
+  if (!confirm('Delete this log entry?')) return;
+  const logs = JSON.parse(localStorage.getItem('wheelExerciseLogs') || '{}');
+  delete logs[key]; localStorage.setItem('wheelExerciseLogs', JSON.stringify(logs));
+  renderHistory();
+}
+
+// Breathing Timer
+const techniques = {
+  box:       { phases:[{l:'Inhale',d:4},{l:'Hold',d:4},{l:'Exhale',d:4},{l:'Hold',d:4}], info:'Inhale 4 → Hold 4 → Exhale 4 → Hold 4. Reduces stress, improves focus. Used by Navy SEALs.' },
+  '478':     { phases:[{l:'Inhale',d:4},{l:'Hold',d:7},{l:'Exhale',d:8}], info:'Inhale 4 → Hold 7 → Long exhale 8. Deeply calming. Great before sleep or during pain flares.' },
+  diaphragm: { phases:[{l:'Inhale (belly)',d:5},{l:'Hold',d:2},{l:'Exhale',d:5}], info:'Breathe into your belly, not your chest. Strengthens the diaphragm. Essential for wheelchair users.' },
+  pursed:    { phases:[{l:'Inhale',d:2},{l:'Exhale (pursed lips)',d:4}], info:'Exhale slowly through lips like blowing a candle. Slows breathing, reduces shortness of breath.' },
+  resonance: { phases:[{l:'Inhale',d:5},{l:'Exhale',d:5}], info:'6 breaths per minute. Reduces anxiety, improves heart health. Very calming.' }
+};
+
+let breathInterval=null, cycleCount=0, phaseIndex=0, currentPhases=[];
+
+function updateTechniqueInfo() {
+  const val = document.getElementById('breathTechnique').value;
+  document.getElementById('techniqueInfo').textContent = techniques[val].info;
+  resetBreathing();
+}
+updateTechniqueInfo();
+
+function startBreathing() {
+  if (breathInterval) return;
+  const val = document.getElementById('breathTechnique').value;
+  currentPhases = techniques[val].phases;
+  phaseIndex = 0;
+  runPhase();
+}
+
+function runPhase() {
+  const phase = currentPhases[phaseIndex];
+  const circle = document.getElementById('breathCircle');
+  const label = document.getElementById('breathPhaseLabel');
+  circle.className = 'breath-circle';
+  if (phase.l.includes('Inhale')) circle.classList.add('expand');
+  else if (phase.l.includes('Hold')) circle.classList.add('hold');
+  else circle.classList.add('shrink');
+  label.textContent = phase.l;
+  let rem = phase.d;
+  circle.textContent = rem;
+  breathInterval = setInterval(() => {
+    rem--;
+    circle.textContent = rem;
+    if (rem <= 0) {
+      clearInterval(breathInterval); breathInterval = null;
+      phaseIndex++;
+      if (phaseIndex >= currentPhases.length) {
+        phaseIndex = 0; cycleCount++;
+        document.getElementById('breathCycleCount').textContent = 'Cycles: ' + cycleCount;
+      }
+      setTimeout(runPhase, 300);
+    }
+  }, 1000);
+}
+
+function stopBreathing() {
+  clearInterval(breathInterval); breathInterval = null;
+  document.getElementById('breathCircle').textContent = '⏸';
+  document.getElementById('breathPhaseLabel').textContent = 'Paused';
+}
+
+function resetBreathing() {
+  clearInterval(breathInterval); breathInterval = null; cycleCount = 0; phaseIndex = 0;
+  document.getElementById('breathCircle').className = 'breath-circle';
+  document.getElementById('breathCircle').textContent = 'Start';
+  document.getElementById('breathPhaseLabel').textContent = 'Ready';
+  document.getElementById('breathCycleCount').textContent = 'Cycles: 0';
+}
+</script>
+</body>
+</html>
